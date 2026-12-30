@@ -15,8 +15,11 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:44px;padding:0}
 :focus-visible{outline:3px solid var(--paper);outline-offset:4px}
 [hidden]{display:none!important}
-#line{position:fixed;left:5vw;right:5vw;top:11vh;text-align:center;font-size:clamp(33px,8.6vw,72px);line-height:1.12;text-wrap:balance;opacity:0;transition:opacity 1.8s;pointer-events:none;white-space:pre-line;text-shadow:0 0 2px #18222c,0 0 9px rgba(20,26,34,.85),0 2px 30px rgba(20,26,34,.9)}
-#line.on{opacity:1}
+#words{position:fixed;left:5vw;right:5vw;top:11vh;pointer-events:none}
+#line{text-align:center;font-size:clamp(33px,8.6vw,72px);line-height:1.12;text-wrap:balance;opacity:0;transition:opacity 1.8s;pointer-events:none;white-space:pre-line;text-shadow:0 0 2px #18222c,0 0 9px rgba(20,26,34,.85),0 2px 30px rgba(20,26,34,.9)}
+#line.on,#sub.on{opacity:1}
+#sub{text-align:center;font:italic clamp(24px,6vw,42px)/1.15 var(--fell);margin-top:.5em;opacity:0;transition:opacity 1.8s;text-wrap:balance;text-shadow:0 0 2px #18222c,0 0 9px rgba(20,26,34,.85),0 2px 30px rgba(20,26,34,.9)}
+#sub em{display:block;font:clamp(44px,12vw,84px)/1 var(--scrawl);font-style:normal;color:#fff3dc;text-shadow:0 0 18px rgba(255,190,120,.85),0 0 3px #3a1c10}
 #fork{transition:opacity .9s}
 #fork.gone{opacity:0;pointer-events:none}
 .road{position:fixed;top:36vh;bottom:92px;width:50vw;font:clamp(31px,8vw,58px)/.98 var(--scrawl);display:flex;flex-direction:column;justify-content:flex-end;padding:0 0 9vh;text-shadow:0 0 4px #14200a,0 2px 14px #14200a,0 0 30px #14200a}
@@ -44,7 +47,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-he
 #ode.on{opacity:1;pointer-events:auto}
 #ode div{opacity:0;transition:opacity 2.5s}
 #ode.on div{opacity:1}
-#ode.on div:nth-child(2){transition-delay:3s}
+#ode.on div:nth-child(2){transition-delay:3s}#ode.on div:nth-child(3){transition-delay:6s}
 #ode b{display:block;font:400 clamp(44px,11.5vw,88px)/1 var(--scrawl)}
 #ode b.f{font:400 clamp(39px,10vw,80px)/1.05 var(--fell)}
 #ode p{margin:6px 0 2.6vh;font-size:clamp(20px,5vw,26px);line-height:1.3}
@@ -55,7 +58,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-he
 </head>
 <body>
 <canvas id="c" role="img" aria-label="A painted wood. A person in a baggy sweatshirt and headphones, seen from behind, on a road."></canvas>
-<div id="line" aria-live="polite"></div>
+<div id="words"><div id="line" aria-live="polite"></div><div id="sub" aria-live="polite"></div></div>
 <div id="fork">
   <button class="road" id="common"><span>The one everyone takes</span></button>
   <button class="road" id="lonely"><span>The one less traveled by</span></button>
@@ -73,6 +76,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-he
 <div id="ode">
   <div><b class="f">Robert Frost</b><p>for The Road Not Taken, 1916</p></div>
   <div><b>Green Day</b><p>for Boulevard of Broken Dreams, 2004</p></div>
+  <div><p>Eighty-eight years apart, on the same road.<br>Thank you both for the company.</p></div>
 </div>
 <div id="veil"></div>
 
@@ -96,7 +100,9 @@ const WALK={ // seconds into your song file, which starts at 0:00 when you take 
   shadowIn:53, sunset:70, shadowGone:68, // 0:54 the shadow comes, long, at sundown
   beat:59, reach:61, pull:63, hold:65, putback:74, chest:76, rest:78, // 0:59 the heart
   sil:64.5, smoke:70,                 // 1:05 someone on the road ahead, who is only smoke
-  moon:[70,83], leave:75, ode:76.5, end:85.5}; // 1:27 fade, back to the fork
+  moon:[70,83], leave:75, ode:74, end:85.5,
+  subs:[ // [from, to, text]: shown under Frost's line, or in its place. Wrap words in <em> to make them big.
+    [33,40,"the boulevard of <em>broken dreams</em>"]]}; // 1:27 fade, back to the fork
 const SH={z:0,list:[]},SIL={z:0},SEQ=[5,8,6,7,2,3,4,1,0]; // order the shards are passed in
 const PARK={lines:[[3,11,"And looked down one\nas far as I could"],[14,22,"To where it bent\nin the undergrowth"],[33,60,"Oh, I kept the first\nfor another day!"]],back:36};
 const at=(keys,t)=>{for(let i=1;i<keys.length;i++)if(t<keys[i][0]){const a=keys[i-1],b=keys[i];return mix(a[1],b[1],ss(a[0],b[0],t))}return keys.at(-1)[1]};
@@ -463,6 +469,7 @@ function size(){const w=innerWidth,h=innerHeight;if(!w||!h)return;asp=w/h;H=Math
   gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,ftx,0)}
 size();addEventListener('resize',size);
 function say(s){if(s===line)return;line=s;const e=$('line');e.classList.remove('on');clearTimeout(say.k);if(s)say.k=setTimeout(()=>{e.textContent=s;e.classList.add('on')},e.textContent?700:60)}
+function sub(h){if(h===sub.h)return;sub.h=h;const e=$('sub');e.classList.remove('on');clearTimeout(sub.k);if(h)sub.k=setTimeout(()=>{e.innerHTML=h;e.classList.add('on')},e.innerHTML?700:60)}
 function go(m){ // change scene
   mode=m;t=0;dir=m==='lonely'?1:-1;SH.z=0;SIL.z=0;go.done=0;$('fork').classList.add('gone');$('mute').hidden=false;say('');sound.begin(m)}
 function reset(){$('veil').className='';$('back').hidden=true;say('');sound.end();$('ode').classList.remove('on');
@@ -479,7 +486,7 @@ function step(dt){
   if(L&&t>WALK.end&&!go.done){go.done=1;reset()}
   if(L&&t>WALK.beat){const was=beatT;beatT+=dt*(1.02);if(Math.floor(was)!==Math.floor(beatT))sound.beat(ss(WALK.beat,WALK.reach,t)*(1-.75*ss(WALK.chest,WALK.rest+6,t)))}else beatT=0;
   const S=L?WALK:mode==='common'?PARK:null;
-  if(S){const l=S.lines.find(l=>t>=l[0]&&t<l[1]);say(l?l[2]:'')}else say(t>1.2||line?"Two roads diverged\nin a yellow wood":'');
+  if(S){const l=S.lines.find(l=>t>=l[0]&&t<l[1]);say(l?l[2]:'');const u=L&&S.subs.find(u=>t>=u[0]&&t<u[1]);sub(u?u[2]:'')}else{sub('');say(t>1.2||line?"Two roads diverged\nin a yellow wood":'');}
   if(mode==='common'&&t>PARK.back)$('back').hidden=false;
   if(L&&t>WALK.ode)$('ode').classList.add('on');
   sound.scene(L?at(WALK.tod,t):.05,L?t:0)
