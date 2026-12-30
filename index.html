@@ -86,19 +86,18 @@ let seed=7;const R=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
 const rr=(a,b)=>a+(b-a)*R();
 
 /* ───────── The story, in seconds. Change timings here. ───────── */
-const WALK={ // seconds into the song file, which starts at 0:00 when you take this road
+const WALK={ // seconds into your song file, which starts at 0:00 when you take this road
   lines:[ // [from, to, text]: Frost's lines
-    [2,8,"Then took the other,\nas just as fair"],
-    [13,20,"Because it was grassy\nand wanted wear"],
-    [25,32,"In leaves no step\nhad trodden black"],
-    [38,46,"I doubted if I should\never come back"],
-    [48,56,"Two roads diverged\nin a wood, and I—"]],
-  tod:[[0,.03],[30,.2],[58,.36],[72,.46],[84,.55],[93,.68],[102,.85],[110,1]], // 0 noon, .5 sunset, 1 midnight
-  shards:59,                          // the road breaks into glass: broken dreams
-  shadowIn:78, sunset:98, shadowGone:93, // the shadow comes, long, at sundown
-  beat:84, reach:86, pull:88, hold:90, putback:99, chest:101, rest:103, // the heart
-  sil:89.5, smoke:95,                 // someone on the road ahead, who is only smoke
-  moon:[95,108], leave:99.5, ode:101, end:110.5}; // 1:52: fade, back to the fork
+    [2,7.5,"Then took the other,\nas just as fair"],
+    [9.5,15,"Because it was grassy\nand wanted wear"],
+    [17,22.5,"In leaves no step\nhad trodden black"],
+    [25,31,"I doubted if I should\never come back"]],
+  tod:[[0,.05],[12,.2],[32,.36],[46,.46],[58,.55],[68,.68],[77,.85],[85,1]], // 0 noon, .5 sunset, 1 midnight
+  shards:33,                          // 0:33 the road breaks into glass: broken dreams
+  shadowIn:53, sunset:70, shadowGone:68, // 0:54 the shadow comes, long, at sundown
+  beat:59, reach:61, pull:63, hold:65, putback:74, chest:76, rest:78, // 0:59 the heart
+  sil:64.5, smoke:70,                 // 1:05 someone on the road ahead, who is only smoke
+  moon:[70,83], leave:75, ode:76.5, end:85.5}; // 1:27 fade, back to the fork
 const SH={z:0,list:[]},SIL={z:0},SEQ=[5,8,6,7,2,3,4,1,0]; // order the shards are passed in
 const PARK={lines:[[3,11,"And looked down one\nas far as I could"],[14,22,"To where it bent\nin the undergrowth"],[33,60,"Oh, I kept the first\nfor another day!"]],back:36};
 const at=(keys,t)=>{for(let i=1;i<keys.length;i++)if(t<keys[i][0]){const a=keys[i-1],b=keys[i];return mix(a[1],b[1],ss(a[0],b[0],t))}return keys.at(-1)[1]};
@@ -504,10 +503,10 @@ function draw(){
   const sway=calm?0:Math.sin(phase*.5)*.02;
   const pj=(x,z)=>{const dz=z-camZ;return[(x-wx-sway-yaw*(dz-fd))/dz*FL+asp/2,hy+camH*FL/dz,dz]};
   const alt=L?1-Math.pow(cl(t/WALK.sunset),.85)*1.12:.93,sun=[asp*.5+asp*.24*cl(alt),hy-alt*.40-.005,L?ss(-.14,-.02,alt):1];
-  const mr=L?ss(WALK.moon[0],WALK.moon[1],t):0,up=L?ss(102,110,t):0,moon=[asp*.5+asp*.30,hy+.06-mr*.26-up*.19,mr>0?1:0];
+  const mr=L?ss(WALK.moon[0],WALK.moon[1],t):0,up=L?ss(77,85,t):0,moon=[asp*.5+asp*.30,hy+.06-mr*.26-up*.19,mr>0?1:0];
   // 1. the scene, plain
   gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.viewport(0,0,W,H);gl.disable(gl.BLEND);
-  pW.use({asp,hy,F:FL,camH,camX:wx+sway,camZ,yaw,fd,tod,T,right:dir<0?0:1,dusk,night,flash:ss(.6,.85,tod),top,mid,hor,cloud,amb,haze,sun,moon,glass:L&&SH.z?[SH.z+2,SH.z+33,ss(WALK.shards,WALK.shards+.6,t)*(1-ss(86,94,t))]:[0,0,0]});full();
+  pW.use({asp,hy,F:FL,camH,camX:wx+sway,camZ,yaw,fd,tod,T,right:dir<0?0:1,dusk,night,flash:ss(.6,.85,tod),top,mid,hor,cloud,amb,haze,sun,moon,glass:L&&SH.z?[SH.z+2,SH.z+33,ss(WALK.shards,WALK.shards+.6,t)*(1-ss(60,68,t))]:[0,0,0]});full();
   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
   const U={amb,haze,mode:0};
   const things=(lo,hi)=>{for(const p of plants){const dz=p.z-camZ;if(dz>hi||dz<=lo||dz>62)continue;const q=pj(p.x,p.z),h=p.h/dz*FL;if(q[0]<-h||q[0]>asp+h)continue;
@@ -522,7 +521,7 @@ function draw(){
   const extra=(lo,hi)=>{if(!L)return;const ga=amb.map(v=>Math.min(1.1,v*.55+.5)),fogA=dz=>1-Math.exp(-Math.max(dz-7,0)*.024);
     const quad=(x,z,lift,size,c,al,sx=1)=>{const dz=z-camZ;if(dz<=lo||dz>hi||dz<1.1||al<.01)return;const q=pj(x,z),k=FL/dz,cy=q[1]-lift*k,hw=size*k/2,e=.004,u0=(c%4)/4+e,v0=(c>>2)/4+e;
       push(q[0]-hw*sx,cy-hw,q[0]+hw*sx,cy+hw,u0,v0,u0+.25-2*e,v0+.25-2*e,fogA(dz),al*ss(1.1,2.4,dz))};
-    if(SH.z){const out=1-ss(81,85,t);SH.list.forEach((s,i)=>{const d=s.z-walkZ,rise=ss(13,7.5,d)*ss(WALK.shards,WALK.shards+.8,t); // each one rises out of the road as you near it
+    if(SH.z){const out=1-ss(55,59,t);SH.list.forEach((s,i)=>{const d=s.z-walkZ,rise=ss(13,7.5,d)*ss(WALK.shards,WALK.shards+.8,t); // each one rises out of the road as you near it
       quad(s.x,s.z,mix(.05,s.h,rise)+Math.sin(T*.8+i*2)*.07,2.2*mix(.25,1,rise),s.c,out*ss(.02,.25,rise),.94+.06*Math.sin(T*.6+i))})}
     if(SIL.z){const x=road(SIL.z)*dir-1.05,fa=ss(WALK.sil,WALK.sil+2,t)*(1-ss(WALK.smoke,WALK.smoke+3,t));quad(x,SIL.z,.88,1.95,9,fa*.95,1+.03*Math.sin(T*2));
       for(let i=0;i<16;i++){const age=t-WALK.smoke-i*.25;if(age<0)continue;const ox=Math.sin(i*12.9)*.45,oy=.35+((i*.618)%1)*1.3;
@@ -532,7 +531,7 @@ function draw(){
   // 2. the shadow
   const b0=beatT%1,beat=L&&t>WALK.beat?Math.exp(-Math.pow((b0-.06)/.06,2))+.65*Math.exp(-Math.pow((b0-.32)/.07,2)):0;
   walker.glow=L?ss(WALK.beat,WALK.reach,t)*(1-.8*ss(WALK.chest+2,WALK.rest+8,t)):0;
-  walker(phase,calm?amp*.6:amp,ges,beat,L?ss(55,78,t)*(1-ss(100,108,t)*.6):0);
+  walker(phase,calm?amp*.6:amp,ges,beat,L?ss(30,53,t)*(1-ss(75,83,t)*.6):0);
   gl.bindTexture(gl.TEXTURE_2D,ftex);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,fc);
   const dayS=L?(1-ss(WALK.shadowGone-3,WALK.shadowGone,t))*(.15+.85*ss(WALK.shadowIn,WALK.shadowIn+3,t)):1,moonS=ss(.35,1,mr),sk=dayS*.62+moonS*.72;
   if(sk>.01){const low=1-cl(alt),len=dayS>0?mix(.75,fd*.52,Math.pow(low,1.3)):2.3-.4*mr,a=dayS>0?mix(-.95,-.5,low):-.72;

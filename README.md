@@ -5,7 +5,7 @@ A small passion project: a painting you walk through. It joins two pieces of art
 A figure in a baggy sweatshirt and headphones stands where two roads part in a yellow wood.
 
 - **The one everyone takes:** a short, sunny stroll through the park with birdsong.
-- **The one less traveled by:** a walk from noon to midnight, timed to the song. At 0:59 the road shatters into glass, and broken dreams rise out of it: an empty stage, the world, the one that got away, a home of your own, a girl kept at a school gate, walking home alone at night, an open cage, a child's drawing of home, a dove with a broken wing. At 1:18 the shadow comes, at 1:24 the heart starts beating, and at 1:30 someone waits on the road ahead, who turns out to be only smoke. At 1:52 the walk fades and you're back at the fork.
+- **The one less traveled by:** a walk from noon to midnight, timed to the song. At 0:33 the road shatters into glass, and broken dreams rise out of it: an empty stage, the world, the one that got away, a home of your own, a girl kept at a school gate, walking home alone at night, an open cage, a child's drawing of home, a dove with a broken wing. At 0:54 the shadow comes, at 0:59 the heart starts beating, and at 1:05 someone waits on the road ahead, who turns out to be only smoke. At 1:27, when the song ends, the walk fades and you're back at the fork.
 
 Everything is drawn and animated in code (WebGL, one HTML file). The birdsong, footsteps, wind and heartbeat are made in the browser.
 
