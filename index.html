@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Two roads</title>
+<meta name="claude:search" content="An animated painting you walk through. A figure in headphones stands where two roads part in a yellow wood; choose the busy path for a short stroll with birdsong, or the quiet one for a long walk from noon to midnight with a shadow and a beating heart. Uses lines from The Road Not Taken. Interactive poem, music visual, generative art.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Covered+By+Your+Grace&family=IM+Fell+DW+Pica:ital@0;1&display=swap">
+<style>
+/* Two hands: Frost speaks in old letterpress (IM Fell), the visitor's choices are scrawled (Covered By Your Grace). */
+:root{--paper:#fff8e6;--ink:#101a26;--red:#d3222f;--fell:"IM Fell DW Pica",Georgia,serif;--scrawl:"Covered By Your Grace","Marker Felt",cursive}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#0a1826;color:var(--paper);font:19px/1.4 var(--fell)}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:44px;padding:0}
+:focus-visible{outline:3px solid var(--paper);outline-offset:4px}
+[hidden]{display:none!important}
+#line{position:fixed;left:5vw;right:5vw;top:11vh;text-align:center;font-size:clamp(33px,8.6vw,72px);line-height:1.12;text-wrap:balance;opacity:0;transition:opacity 1.8s;pointer-events:none;white-space:pre-line;text-shadow:0 0 2px #18222c,0 0 9px rgba(20,26,34,.85),0 2px 30px rgba(20,26,34,.9)}
+#line.on{opacity:1}
+#fork{transition:opacity .9s}
+#fork.gone{opacity:0;pointer-events:none}
+.road{position:fixed;top:36vh;bottom:92px;width:50vw;font:clamp(31px,8vw,58px)/.98 var(--scrawl);display:flex;flex-direction:column;justify-content:flex-end;padding:0 0 9vh;text-shadow:0 0 4px #14200a,0 2px 14px #14200a,0 0 30px #14200a}
+.road span{max-width:min(34vw,250px);transition:transform .35s}
+#common{left:0;align-items:flex-start;padding-left:4vw;text-align:left}
+#lonely{right:0;align-items:flex-end;padding-right:4vw;text-align:right}
+.road:hover span,.road:focus-visible span{transform:translateY(-8px)}
+.road:focus-visible{outline-offset:-8px}
+#bar{position:fixed;left:0;right:0;bottom:18px;display:flex;justify-content:center;gap:12px;padding:0 14px}
+.pill{background:rgba(16,26,38,.82);padding:8px 20px;border-radius:3px;font-size:19px}
+#back{position:fixed;left:50%;bottom:9vh;transform:translateX(-50%);font-size:23px;padding:12px 26px;white-space:nowrap}
+#mute{position:fixed;right:12px;bottom:14px;width:48px;height:48px;padding:12px;border-radius:50%}
+#mute svg{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#mute[aria-pressed=true] .w{display:none}#mute[aria-pressed=false] .x{display:none}
+#panel{position:fixed;inset:auto 0 0;margin:0 auto;max-width:560px;background:var(--paper);color:var(--ink);padding:26px 24px 28px;border-radius:6px 6px 0 0}
+#panel h2{font:42px/1 var(--scrawl);margin:0 0 10px}
+#panel p{margin:0 0 16px}
+#panel label{display:block;margin:0 0 16px}
+#panel input{display:block;font:18px var(--fell);width:100%;margin-top:6px;min-height:44px;color:inherit}
+#start{border:0;border-bottom:2px solid var(--ink);background:none;max-width:120px;border-radius:0}
+#panel button{background:var(--ink);color:var(--paper);padding:10px 24px;border-radius:3px;margin-right:10px}
+#panel #drop{background:none;color:var(--ink);text-decoration:underline;padding:10px 4px}
+#panel button:focus-visible,#panel input:focus-visible{outline-color:var(--ink)}
+#ode{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-start;align-items:center;text-align:center;padding:14vh 6vw 0;opacity:0;pointer-events:none;transition:opacity 3s;text-shadow:0 0 18px #06121f}
+#ode.on{opacity:1;pointer-events:auto}
+#ode div{opacity:0;transition:opacity 2.5s}
+#ode.on div{opacity:1}
+#ode.on div:nth-child(2){transition-delay:4s}#ode.on div:nth-child(3){transition-delay:8s}
+#ode b{display:block;font:400 clamp(44px,11.5vw,88px)/1 var(--scrawl)}
+#ode b.f{font:400 clamp(39px,10vw,80px)/1.05 var(--fell)}
+#ode p{margin:6px 0 2.6vh;font-size:clamp(20px,5vw,26px);line-height:1.3}
+#ode button{font-size:22px;padding:10px 26px;position:fixed;left:50%;bottom:9vh;transform:translateX(-50%);white-space:nowrap}
+#veil{position:fixed;inset:0;background:#0a1826;opacity:1;transition:opacity 1.4s;pointer-events:none}
+#veil.off{opacity:0}
+</style>
+</head>
+<body>
+<canvas id="c" role="img" aria-label="A painted wood. A person in a baggy sweatshirt and headphones, seen from behind, on a road."></canvas>
+<div id="line" aria-live="polite"></div>
+<div id="fork">
+  <button class="road" id="common"><span>The one everyone takes</span></button>
+  <button class="road" id="lonely"><span>The one less traveled by</span></button>
+  <div id="bar"><button class="pill" id="song">Add your song</button></div>
+</div>
+<button class="pill" id="back" hidden>Go back to the fork</button>
+<button class="pill" id="mute" aria-label="Mute sound" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="w" d="M16 9a4 4 0 0 1 0 6M18.500 6.500a8 8 0 0 1 0 11"/><path class="x" d="M17 9.500l5 5m0-5l-5 5"/></svg></button>
+<section id="panel" hidden aria-label="Add your song">
+  <h2>Bring the song</h2>
+  <p id="songmsg">Pick the MP3 from your device. It plays on the road less traveled, and stays on this device.</p>
+  <label>Song file<input type="file" id="file" accept="audio/*,.mp3"></label>
+  <label>Start the song at (min:sec)<input type="text" id="start" value="0:00" inputmode="text"></label>
+  <button id="ok">Done</button><button id="drop" hidden>Remove song</button>
+</section>
+<div id="ode">
+  <div><b class="f">Robert Frost</b><p>for The Road Not Taken, 1916</p></div>
+  <div><b>Green Day</b><p>for Boulevard of Broken Dreams, 2004</p></div>
+  <div><p>Eighty-eight years apart, on the same road.<br>Thank you both for the company.</p><button class="pill" id="again">Walk it again</button></div>
+</div>
+<div id="veil"></div>
+
+<script>
+{
+const $=id=>document.getElementById(id), cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)), mix=(a,b,t)=>a+(b-a)*t;
+const ss=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)};
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let seed=7;const R=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+const rr=(a,b)=>a+(b-a)*R();
+
+/* ───────── The story, in seconds. Change timings here. ───────── */
+const WALK={ // timed to the song file, which starts at 0:00 when you take this road
+  lines:[ // [from, to, text]: Frost's lines, in the gaps
+    [1,6.5,"Then took the other,\nas just as fair"],
+    [10,17,"Because it was grassy\nand wanted wear"],
+    [22,29,"In leaves no step\nhad trodden black"],
+    [33,40,"I doubted if I should\never come back"],
+    [62,68.5,"I took the one\nless traveled by"],
+    [69.5,74.5,"And that has made\nall the difference"]],
+  tod:[[0,.03],[10,.15],[22,.3],[34,.45],[44,.55],[52,.7],[60,.86],[68,1]], // 0 noon, .5 sunset, 1 midnight
+  sunset:51, shadowGone:53,          // the long shadow walks beside them, then is gone
+  beat:51.3, reach:53, pull:55.5, hold:57.5, putback:61, chest:63, rest:65, // the heart
+  moon:[60,72], leave:69.5, ode:75};
+const PARK={lines:[[3,11,"And looked down one\nas far as I could"],[14,22,"To where it bent\nin the undergrowth"],[33,60,"Oh, I kept the first\nfor another day!"]],back:36};
+const at=(keys,t)=>{for(let i=1;i<keys.length;i++)if(t<keys[i][0]){const a=keys[i-1],b=keys[i];return mix(a[1],b[1],ss(a[0],b[0],t))}return keys.at(-1)[1]};
+
+/* ───────── Light through the day ───────── */
+const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
+const SKY=[ // tod, top, middle, horizon, cloud, ambient light, haze
+ [0,  '#2f78d0','#86bdf0','#f2ecd2','#ffffff',[1.06,1.02,.94],'#d8d9a8'],
+ [.25,'#5f9acb','#e8cf92','#fbe3a4','#fff3d6',[1.08,.93,.68],'#e8c173'],
+ [.5, '#b4551f','#ea8a2c','#ffd57f','#6a3322',[1.0,.62,.36],'#d67c34'],
+ [.68,'#1c2b50','#80486a','#f58088','#14304f',[.40,.36,.52],'#4d3b5c'],
+ [.85,'#0a1c38','#1a3553','#45527a','#0a1d33',[.19,.31,.39],'#132c3e'],
+ [1,  '#050e1f','#0c2138','#1a4054','#07131f',[.15,.27,.34],'#0b222f']
+].map(k=>k.map(v=>typeof v==='string'?hex(v):v));
+function light(t){let i=1;while(i<SKY.length-1&&t>SKY[i][0])i++;const a=SKY[i-1],b=SKY[i],f=cl((t-a[0])/(b[0]-a[0]));
+  return a.slice(1).map((v,j)=>v.map((x,k)=>mix(x,b[j+1][k],f)))}
+
+/* ───────── WebGL ───────── */
+const cv=$('c'), gl=cv.getContext('webgl',{alpha:false,antialias:false,preserveDrawingBuffer:false});
+if(!gl){$('line').textContent='This painting needs WebGL, which this browser has turned off.';$('line').className='on';$('veil').className='off'}
+const ZF=8.5;
+const NOISE=`precision highp float;
+float h1(vec2 p){p=fract(p*vec2(123.34,345.45));p+=dot(p,p+34.345);return fract(p.x*p.y);}
+float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
+float fb(vec2 p){return ns(p)*.5+ns(p*2.1+7.)*.27+ns(p*4.3+3.)*.15+ns(p*8.7)*.08;}
+`;
+const FULL=`attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0,1);}`;
+const WORLD=NOISE+`varying vec2 v;
+uniform float asp,hy,F,camH,camX,camZ,yaw,fd,tod,T,right,dusk,night,flash;
+uniform vec3 top,mid,hor,cloud,amb,haze;uniform vec3 sun,moon;
+float D(float z){float s=clamp((z-${ZF.toFixed(1)})/38.,0.,1.);return 9.*s*s*(3.-2.*s);}
+float M(float z){return 1.7*sin((z-60.)*.05)*smoothstep(55.,80.,z);}
+void main(){
+ vec2 s=vec2(v.x*asp,1.-v.y);float g=(hy-s.y)/hy,dash=0.;vec3 c;
+ float x0=s.x-asp*.5;
+ if(g>0.){
+  c=mix(hor,mid,smoothstep(0.,.42,g));c=mix(c,top,smoothstep(.3,1.,g));
+  vec2 q=vec2(x0*2.2+T*.006,g*5.);
+  float cl=fb(q*vec2(1.,1.6)+vec2(fb(q*1.7)*1.2,0.));
+  float band=smoothstep(.52,.76,cl)*(1.-.75*night);
+  c=mix(c,cloud,band*mix(.8,.6,smoothstep(.3,.5,tod)));
+  // the great leaning cloud of dusk
+  float edge=x0+.08-g*.42+(fb(vec2(x0*7.,g*7.))-.5)*.2;
+  float bank=smoothstep(-.02,.05,edge);
+  c+=vec3(.75,.24,.2)*dusk*(1.-bank)*exp(-abs(edge)*5.5)*(1.-g*.6);
+  c=mix(c,cloud*1.05,bank*dusk*.93);
+  // sun
+  float d=distance(s,sun.xy);float low=smoothstep(.1,.5,tod);
+  vec3 sc=mix(vec3(1.,.98,.86),vec3(1.,.8,.5),low);
+  c+=sc*sun.z*(exp(-d*7.)*.42+exp(-d*2.6)*.16);
+  c=mix(c,mix(vec3(1.,.95,.66),vec3(1.,.93,.74),low),sun.z*smoothstep(.040+.03*low,.034+.026*low,d));
+  // stars, moon
+  vec2 sg=vec2(x0,s.y)*70.;float st=h1(floor(sg));vec2 so=fract(sg)-.5;
+  c+=vec3(.8,.92,1.)*step(.955,st)*smoothstep(.28,.0,length(so))*night*(.55+.45*sin(T*1.3+st*900.))*smoothstep(.05,.4,g);
+  float md=distance(s,moon.xy);
+  c+=vec3(.45,.65,.75)*moon.z*exp(-md*8.)*.5;
+  c=mix(c,vec3(.93,.95,.86)*(.86+.2*ns(s*60.)),moon.z*smoothstep(.042,.038,md));
+  // hills
+  float hx=x0+yaw*.8+camX*.004;
+  float r1=.10+.13*fb(vec2(hx*2.6+3.,1.)),r2=.02+.12*fb(vec2(hx*3.7+11.,5.));
+  float str=fb(vec2(hx*9.+g*20.,g*70.));
+  vec3 h=mix(haze,vec3(.42,.36,.16)*amb,.45)*(.85+.3*str);
+  c=mix(c,h,smoothstep(.006,-.006,g-r1));
+  h=mix(haze,vec3(.55,.36,.1)*amb,.6)*(.75+.5*str);
+  c=mix(c,h,smoothstep(.006,-.006,g-r2));
+ }else{
+  float dz=camH*F/max(s.y-hy,.0004);float z=camZ+dz,x=x0/F*dz+camX+yaw*(dz-fd);
+  float near=exp(-dz*.055);
+  float a=fb(vec2(x*.9,z*.5)),b=ns(vec2(x*9.,z*3.5)),b2=ns(vec2(x*19.,z*7.)+5.);
+  float wood=smoothstep(30.,85.,z)*right;
+  vec3 gA=mix(vec3(.24,.36,.08),vec3(.17,.19,.10),wood),gB=mix(vec3(.62,.63,.13),vec3(.45,.33,.12),wood);
+  c=mix(gA,gB,smoothstep(.25,.75,a*.6+b*.4*near+.2*(1.-near)));
+  float leaf=smoothstep(.72,.8,b2)*near;c=mix(c,vec3(.93,.7,.12),leaf*(.85-.45*wood));
+  float pop=smoothstep(.77,.83,ns(vec2(x*7.,z*4.)+31.))*smoothstep(.42,.6,ns(vec2(x*.7,z*.3)+9.))*(1.-smoothstep(28.,46.,z));
+  c=mix(c,vec3(.86,.15,.07),pop*(.35+.65*near));
+  float ctr=D(z)+M(z),dl=x+ctr,dr=x-ctr;float wob=(fb(vec2(x*1.6,z*1.1))-.5)*.75;
+  // left road: worn smooth
+  float wl=1.2+wob*.5,L=1.-smoothstep(wl-.16,wl+.12,abs(dl));
+  vec3 dirt=mix(vec3(.80,.66,.44),vec3(.95,.87,.69),fb(vec2(x*2.6,z*.9)));dirt*=.9+.2*b*near;
+  // right road: grass down the middle, leaves everywhere, then slowly asphalt
+  float pave=smoothstep(44.,72.,z+wob*14.);
+  float wr=mix(.98+wob,1.5,pave),Rr=1.-smoothstep(wr-.16,wr+.12,abs(dr));
+  vec3 wild=mix(dirt*vec3(.93,.86,.7),mix(gA,gB,b),smoothstep(.34,.0,abs(dr)+wob*.5)*.75);
+  wild=mix(wild,vec3(.95,.72,.13),smoothstep(.58,.7,b2)*.85*near);
+  vec3 tar=vec3(.27,.31,.32)*(.8+.4*mix(.5,ns(vec2(x*26.,z*13.)),near));
+  float lw=.035+dz*.0022;
+  tar=mix(tar,vec3(.93),smoothstep(lw,lw*.5,abs(abs(dr)-1.28))*.9);
+  dash=smoothstep(lw*1.5,lw*.8,abs(dr))*smoothstep(.0,.04,.5-fract(z/2.6))*.95;tar=mix(tar,vec3(1.,.76,.1),dash);dash*=pave;
+  tar=mix(tar,vec3(.8,.55,.12),smoothstep(.83,.88,b2)*near*.55);
+  c=mix(c,dirt,L);
+  c=mix(c,mix(wild,tar,pave),Rr);
+  // dappled light under the trees
+  float dap=smoothstep(.38,.62,fb(vec2(x*.55+z*.12,z*.33)));
+  c*=mix(1.,mix(.66,1.12,dap),(1.-smoothstep(.45,.62,tod)));
+  // night: a pool of light travels with the walker
+  float pool=exp(-pow(length(vec2((x-camX)*.6,(dz-fd)*.33)),2.)*.55);
+  c*=amb+vec3(.40,.66,.66)*pool*flash;
+  c=mix(c,vec3(.95,.62,.12)*(.22+.75*pool),dash*flash);
+  c=mix(c,haze,1.-exp(-max(dz-7.,0.)*.021));
+ }
+ gl_FragColor=vec4(c,1.);
+}`;
+const SPV=`attribute vec4 p;attribute vec2 q;varying vec2 u,w;uniform float asp;void main(){u=p.zw;w=q;gl_Position=vec4(p.x/asp*2.-1.,1.-p.y*2.,0,1);}`;
+const SPF=`precision mediump float;varying vec2 u,w;uniform sampler2D t;uniform vec3 amb,haze,rim;uniform vec2 ro;uniform float mode;
+void main(){vec4 c=texture2D(t,u);
+ if(mode>1.5){gl_FragColor=vec4(0.,.01,.03,1.)*c.a*w.y;return;}
+ vec3 k=c.rgb*amb;
+ if(mode>.5){float e=c.a*(1.-texture2D(t,u+ro).a);k+=rim*e;
+  float lit=clamp((c.r-max(c.g,c.b)*2.)*2.,0.,1.);k=mix(k,c.rgb,lit);} // the heart keeps its own light
+ gl_FragColor=vec4(mix(k,haze*c.a,w.x),c.a)*w.y;}`;
+const POST=NOISE+`varying vec2 v;uniform sampler2D t;uniform vec2 px;uniform float paint,film,T,asp,fade;uniform vec4 heart,keep;
+void main(){
+ vec2 s=vec2(v.x*asp,1.-v.y);
+ float soft=1.-.8*smoothstep(keep.z,keep.z*.4,distance(s,keep.xy))*keep.w;
+ vec2 o=px*mix(.75,1.5,paint)*soft;
+ vec3 m0=vec3(0.),m1=m0,m2=m0,m3=m0,q0=m0,q1=m0,q2=m0,q3=m0;
+ for(int j=0;j<=3;j++)for(int i=0;i<=3;i++){vec2 d=vec2(float(i),float(j))*o;vec3 c;
+  c=texture2D(t,v+d).rgb;m0+=c;q0+=c*c;
+  c=texture2D(t,v+vec2(-d.x,d.y)).rgb;m1+=c;q1+=c*c;
+  c=texture2D(t,v-d).rgb;m2+=c;q2+=c*c;
+  c=texture2D(t,v+vec2(d.x,-d.y)).rgb;m3+=c;q3+=c*c;}
+ vec3 one=vec3(1.);float best;vec3 c;
+ m0/=16.;m1/=16.;m2/=16.;m3/=16.;
+ float s0=dot(abs(q0/16.-m0*m0),one),s1=dot(abs(q1/16.-m1*m1),one),s2=dot(abs(q2/16.-m2*m2),one),s3=dot(abs(q3/16.-m3*m3),one);
+ best=s0;c=m0;if(s1<best){best=s1;c=m1;}if(s2<best){best=s2;c=m2;}if(s3<best){best=s3;c=m3;}
+ // thick paint: ridges follow the picture and catch light from the upper left
+ vec3 w=vec3(.3,.6,.1);
+ float gx=dot(texture2D(t,v+vec2(px.x*2.,0)).rgb-texture2D(t,v-vec2(px.x*2.,0)).rgb,w),gy=dot(texture2D(t,v+vec2(0,px.y*2.)).rgb-texture2D(t,v-vec2(0,px.y*2.)).rgb,w);
+ vec2 dir=normalize(vec2(-gy,gx)+vec2(.05,.01));vec2 P=v/px;
+ float bris=0.,ww=0.;for(int k=0;k<4;k++){float an=float(k)*.7854+.2;vec2 e=vec2(cos(an),sin(an));float q=pow(abs(dot(dir,e)),8.);bris+=q*(ns(vec2(dot(P,e)*.05,dot(P,vec2(-e.y,e.x))*.55)+float(k)*17.)-.5);ww+=q;}bris/=ww;
+ c+=c*(bris*.25+(gy-gx)*.5)*paint*soft;
+ c=mix(c,texture2D(t,v).rgb,(1.-soft)*.75);
+ // the heart's own light on everything near it
+ c+=vec3(1.,.10,.09)*heart.z*(exp(-distance(s,heart.xy)*9.)*.42+exp(-distance(s,heart.xy)*30.)*.35);
+ // night is a photograph: halation, grain
+ float gr=h1(P+fract(T*7.13)*91.)+h1(P*.5+fract(T*3.7)*57.)-1.;
+ c+=gr*film*(.05+.10*sqrt(max(dot(c,w),0.)));
+ vec2 vv=v-.5;c*=1.-dot(vv,vv)*mix(.35,.95,film);
+ c=pow(max(c,0.),vec3(.96));gl_FragColor=vec4(c*fade,1.);}`;
+function prog(vs,fs){const p=gl.createProgram();for(const[k,s]of[[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){const o=gl.createShader(k);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(o));gl.attachShader(p,o)}
+  gl.bindAttribLocation(p,0,'p');gl.bindAttribLocation(p,1,'q');gl.linkProgram(p);const u={};
+  return{use(vals){gl.useProgram(p);for(const k in vals){const l=u[k]??(u[k]=gl.getUniformLocation(p,k)),x=vals[k];if(l==null)continue;Array.isArray(x)?gl['uniform'+x.length+'fv'](l,x):gl.uniform1f(l,x)}}}}
+const pW=prog(FULL,WORLD),pS=prog(SPV,SPF),pP=prog(FULL,POST);
+const quad=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,quad);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+const vb=gl.createBuffer(),V=new Float32Array(6*6*900);let vn=0;
+function tex(src,mip){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
+  for(const[a,b]of[[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_MIN_FILTER,mip?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR]])gl.texParameteri(gl.TEXTURE_2D,a,b);
+  if(src){gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,src);if(mip)gl.generateMipmap(gl.TEXTURE_2D)}return t}
+
+/* ───────── Painted sprites: every tree is brushed once at load ───────── */
+const CELL=512,at2=document.createElement('canvas');at2.width=at2.height=2048;const A=at2.getContext('2d');A.lineCap='round';
+function cell(i,fn){A.save();A.translate((i%4)*CELL,(i>>2)*CELL);A.beginPath();A.rect(4,4,504,506);A.clip();fn(A);A.restore()}
+const dab=(g,x,y,r,c,a=rr(-.9,.5))=>{g.strokeStyle=c;g.lineWidth=r;g.beginPath();g.moveTo(x-Math.cos(a)*r*.7,y-Math.sin(a)*r*.7);g.lineTo(x+Math.cos(a)*r*.7,y+Math.sin(a)*r*.7);g.stroke()};
+const pick=a=>a[R()*a.length|0];
+function tree(g,bark,leaves,amount,spread){
+  const tips=[];
+  (function limb(x,y,a,l,w,d){let px=x,py=y;const n=5;
+    for(let i=0;i<n;i++){a+=rr(-.12,.12);const nx=px+Math.cos(a)*l/n,ny=py+Math.sin(a)*l/n;
+      g.strokeStyle=bark[0];g.lineWidth=w*(1-i*.05);g.beginPath();g.moveTo(px,py);g.lineTo(nx,ny);g.stroke();
+      if(w>3){g.strokeStyle=bark[1];g.lineWidth=w*.38;g.beginPath();g.moveTo(px-w*.2,py);g.lineTo(nx-w*.2,ny);g.stroke();
+        if(R()<.7){g.strokeStyle=bark[2];g.lineWidth=Math.max(1,w*.16);g.beginPath();g.moveTo(px-w*.4,py);g.lineTo(px+w*rr(-.1,.4),py+1);g.stroke()}}
+      px=nx;py=ny;
+      if(d<4&&(d>0||i>1)&&R()<.8)limb(px,py,a+(R()<.5?-1:1)*rr(.4,.95)*spread,l*rr(.42,.62),w*.46,d+1);
+    }
+    if(d>0)tips.push([px,py]);if(d<4)limb(px,py,a+rr(-.3,.3),l*.6,w*.6,d+1)
+  })(256,508,-Math.PI/2,225,17,0);
+  if(!amount)return;
+  for(let k=0;k<3;k++)for(const[x,y]of tips)for(let i=0;i<amount;i++){
+    const q=R()*6.28,m=Math.sqrt(R())*30;dab(g,cl(x+Math.cos(q)*m+(k-1)*-5,22,490),cl(y+Math.sin(q)*m*.8-(k-1)*7,22,420),rr(5,12),pick(leaves[k]))}
+}
+const birch=['#cfc6b0','#f7f1e2','#3a3128'],dark=['#1e1a1c','#3b3338','#100d10'],brown=['#4a3322','#80593a','#2c1c12'];
+const gold=[['#8a6410','#a8780f','#75701c'],['#e0a512','#f0ba1c','#d5930c'],['#ffe055','#ffd02e','#fff09a']],
+ rust=[['#6e2c10','#8a4210'],['#c5621a','#d98a1c'],['#f3a93a','#ffc44d']],
+ green=[['#3d5c18','#56701c'],['#7f9c26','#a4b52c'],['#d6d84a','#f1e05c']];
+cell(0,g=>tree(g,birch,gold,9,.62));cell(1,g=>tree(g,brown,gold,9,.7));cell(2,g=>tree(g,birch,gold,8,.55));cell(3,g=>tree(g,brown,green,10,.7));
+cell(4,g=>tree(g,birch,rust,4,.7));cell(5,g=>tree(g,dark,rust,3,.75));
+for(let i=6;i<10;i++)cell(i,g=>tree(g,dark,null,0,.95));
+cell(10,g=>{for(let i=0;i<260;i++){const x=rr(40,470),h=rr(60,230)*(1-Math.abs(x-256)/330);g.strokeStyle=pick(['#4c6a1a','#7d9a28','#a9b83a','#38520f']);g.lineWidth=rr(3,7);g.beginPath();g.moveTo(x,508);g.quadraticCurveTo(x,508-h*.6,x+rr(-34,34),508-h);g.stroke()}
+  for(let i=0;i<26;i++){const x=rr(70,440),y=rr(290,440);for(let k=0;k<6;k++)dab(g,x+rr(-9,9),y+rr(-7,7),rr(9,15),pick(['#d22613','#f0401c','#a81409','#ff6a35']))}});
+cell(11,g=>{for(let i=0;i<300;i++){const x=rr(40,470),h=rr(60,240)*(1-Math.abs(x-256)/330);g.strokeStyle=pick(['#6b5a22','#a08632','#c9a941','#4a4a1c']);g.lineWidth=rr(3,7);g.beginPath();g.moveTo(x,508);g.quadraticCurveTo(x,508-h*.6,x+rr(-40,40),508-h);g.stroke()}});
+cell(12,g=>{g.strokeStyle='#26302a';g.lineWidth=14;for(const x of[110,400]){g.beginPath();g.moveTo(x,506);g.lineTo(x,400);g.lineTo(x-14,290);g.stroke()}
+  for(const[y,c]of[[300,'#8a5a30'],[332,'#a06c3a'],[364,'#8a5a30'],[408,'#b57f47'],[428,'#744a26']]){g.strokeStyle=c;g.lineWidth=20;g.beginPath();g.moveTo(66,y);g.lineTo(446,y);g.stroke()}});
+cell(13,g=>{g.strokeStyle='#232c2a';g.lineWidth=11;g.beginPath();g.moveTo(256,506);g.lineTo(256,90);g.stroke();g.lineWidth=24;g.beginPath();g.moveTo(256,500);g.lineTo(256,470);g.stroke();g.fillStyle='#f5edcd';g.beginPath();g.arc(256,64,30,0,7);g.fill();g.lineWidth=8;g.beginPath();g.moveTo(232,36);g.lineTo(280,36);g.stroke()});
+const passer=(coat,leg,hair)=>g=>{g.fillStyle=leg;g.fillRect(206,330,42,166);g.fillRect(262,330,42,150);g.fillStyle='#2a2320';g.fillRect(202,488,48,18);g.fillRect(260,474,46,16);
+  g.fillStyle=coat;g.beginPath();g.moveTo(190,150);g.quadraticCurveTo(256,118,322,150);g.lineTo(334,362);g.lineTo(178,362);g.fill();g.strokeStyle=coat;g.lineWidth=36;for(const s of[-1,1]){g.beginPath();g.moveTo(256+s*62,170);g.lineTo(256+s*86,320);g.stroke()}
+  g.fillStyle=hair;g.beginPath();g.ellipse(256,86,38,46,0,0,7);g.fill();for(let i=0;i<50;i++)dab(g,rr(196,318),rr(160,350),rr(8,18),i%2?'rgba(255,255,255,.13)':'rgba(0,0,0,.13)',1.4)};
+cell(14,passer('#d9a428','#3b4a63','#3a241a'));cell(15,passer('#3f6e86','#5a4636','#7a4a24'));
+const atlas=tex(at2,true);
+
+/* ───────── The wood itself ───────── */
+const Dc=z=>9*ss(ZF,ZF+38,z),Mc=z=>1.7*Math.sin((z-60)*.05)*ss(55,80,z),road=z=>Dc(z)+Mc(z);
+const plants=[];
+for(let z=9;z<290;z+=.42){const side=R()<.5?-1:1,close=R()<.62,c=side*road(z),x=close?c+(R()<.5?-1:1)*rr(3.6,8):rr(-30,30);
+  if(Math.min(Math.abs(x-road(z)),Math.abs(x+road(z)))<3.4||(z<24&&Math.abs(x)<7.5)||(z>46&&R()<.42))continue;
+  plants.push({x,z,h:rr(5.2,8.6),r:R(),k:R(),f:R()<.5,tree:1})}
+for(let z=3;z<290;z+=.3){const side=R()<.5?-1:1,x=side*road(z)+(R()<.5?-1:1)*rr(1.75,5.5);
+  if(Math.min(Math.abs(x-road(z)),Math.abs(x+road(z)))<1.65)continue;plants.push({x,z,h:rr(.7,1.5),r:R(),k:R(),f:R()<.5})}
+for(let z=22,i=0;z<90;z+=7.5,i++)plants.push({x:-road(z)+(i%2?-2.1:2.1),z,h:i%2?3.6:1.25,cell:i%2?13:12});
+plants.sort((a,b)=>b.z-a.z);
+
+/* ───────── The walker, drawn fresh each frame ───────── */
+const fc=document.createElement('canvas');fc.width=fc.height=640;const f=fc.getContext('2d');f.lineCap=f.lineJoin='round';const ftex=tex(null);
+const SIZE=2.16; // world size of the 640px sheet
+const locks=[...Array(46)].map(()=>[rr(-1,1),rr(0,1),rr(-9,9),rr(5,11),R()*6.28,R()]),creases=[...Array(40)].map(()=>[rr(-.9,.9),R(),rr(10,34),R()]);
+function limb(a,b,c,w0,w1,w2,cols){ // tapered cloth along a bent line
+  cols.forEach((col,k)=>{f.fillStyle=col;const n=30;for(let i=0;i<=n;i++){const t=i/n,u=1-t,x=u*u*a[0]+2*u*t*b[0]+t*t*c[0],y=u*u*a[1]+2*u*t*b[1]+t*t*c[1],w=(t<.5?mix(w0,w1,t*2):mix(w1,w2,t*2-1))*(k?.62:1);f.beginPath();f.arc(x-(k?w*.16:0),y,w/2,0,7);f.fill()}})}
+function heartShape(x,y,s,b){ // anatomical: ventricles, great vessels, coronaries
+  f.save();f.translate(x,y);f.scale(s*(1+b*.13),s*(1+b*.09));f.rotate(.18);
+  f.lineWidth=9;f.strokeStyle='#a3283a';f.beginPath();f.moveTo(9,-22);f.lineTo(11,-46);f.stroke();                    // vena cava
+  f.lineWidth=12;f.strokeStyle='#ff5a4e';f.beginPath();f.moveTo(-2,-18);f.bezierCurveTo(-2,-56,-32,-54,-30,-26);f.stroke(); // aorta
+  f.lineWidth=6;for(const q of[-8,-18]){f.beginPath();f.moveTo(q,-43);f.lineTo(q-2,-57);f.stroke()}
+  f.lineWidth=10;f.strokeStyle='#b81f3c';f.beginPath();f.moveTo(-10,-14);f.quadraticCurveTo(-14,-34,8,-34);f.stroke();     // pulmonary artery
+  const g=f.createRadialGradient(-10,-8,3,0,4,44);g.addColorStop(0,'#ff7a66');g.addColorStop(.4,'#e52433');g.addColorStop(1,'#8a0616');
+  f.fillStyle=g;f.beginPath();f.moveTo(-2,-24);f.bezierCurveTo(26,-32,37,-8,28,10);f.bezierCurveTo(20,28,2,40,-13,43);f.bezierCurveTo(-32,30,-40,4,-32,-12);f.bezierCurveTo(-26,-26,-12,-27,-2,-24);f.fill();
+  f.strokeStyle='#ffb09a';f.lineWidth=2.2;f.beginPath();f.moveTo(2,-20);f.bezierCurveTo(4,-2,-6,14,-11,36);f.moveTo(1,-2);f.quadraticCurveTo(14,4,17,16);f.moveTo(-3,10);f.quadraticCurveTo(-17,10,-23,0);f.stroke();
+  f.strokeStyle='#5d0312';f.lineWidth=2;f.beginPath();f.moveTo(27,-10);f.quadraticCurveTo(10,-4,3,-19);f.moveTo(8,22);f.quadraticCurveTo(4,14,-3,12);f.stroke();
+  f.restore()}
+const HR={x:0,y:0,on:0};
+function walker(ph,amp,ges,beat,tired){ // ges: 0 at side, 1 hand on chest, 2 heart held out
+  f.clearRect(0,0,640,640);
+  const s=Math.sin(ph)*amp,co=Math.cos(ph)*amp,bob=-Math.abs(Math.cos(ph))*6*amp,sw=s*5,X=320+sw,out=cl(ges-1),onch=cl(ges);
+  const recoil=Math.sin(cl((ges-1)*1)*Math.PI)*7;
+  const cloth=['#bdb09a','#f3ead6'],jean=['#3c5a80','#6f93ba'];
+  // legs and shoes
+  for(const k of[-1,1]){const l=Math.max(0,k*s),up=l*30,hip=[X+k*33,372+bob],knee=[320+k*(36-l*5)+sw*.5,474+bob-up*.45],an=[320+k*(34-l*9),578-up];
+    f.fillStyle='#ece6d8';f.beginPath();f.ellipse(an[0]+k*4,an[1]+15,29-l*2,15+l*7,0,0,7);f.fill();
+    f.fillStyle=l>.25?'#8e8778':'#3a3d44';f.beginPath();f.ellipse(an[0]+k*4,an[1]+6,23,14,0,0,7);f.fill();
+    f.fillStyle='#ece6d8';f.fillRect(an[0]+k*4-26,an[1]+19,52,8);
+    limb(hip,knee,[an[0],an[1]-24],78,72,66,jean);
+    f.strokeStyle='rgba(28,46,76,.55)';f.lineWidth=4;for(let i=0;i<3;i++){f.beginPath();f.moveTo(an[0]-26,an[1]-16-i*15);f.quadraticCurveTo(an[0],an[1]-6-i*15,an[0]+25,an[1]-19-i*14);f.stroke()}}
+  f.strokeStyle='rgba(24,38,64,.7)';f.lineWidth=5;f.beginPath();f.moveTo(X,385+bob);f.lineTo(320+sw*.5,470+bob);f.stroke();
+  const yb=bob+tired*4+recoil*.4,sh=[X+58-recoil,206+yb+co*3],shL=[X-58,206+yb-co*3];
+  // right arm: rest → chest → held out
+  const E0=[X+88,296+yb],H0=[X+84+s*5,384+yb+co*11],E1=[X+124,286+yb],H1=[X-14,262+yb],E2=[X+134,290+yb],H2=[X+168,232+yb];
+  const el=[0,1].map(i=>mix(mix(E0[i],E1[i],onch),E2[i],out)),ha=[0,1].map(i=>mix(mix(H0[i],H1[i],onch),H2[i],out)+(i?0:Math.sin(out*Math.PI)*24));
+  const skin='#8a5a40';
+  const rightArm=()=>{f.fillStyle=skin;f.beginPath();f.ellipse(ha[0],ha[1]+(out>.4?-9:13),out>.4?18:12,out>.4?11:16,0,0,7);f.fill();limb(sh,el,ha,56,56,36,cloth);
+    if(out>.25){f.strokeStyle=skin;f.lineWidth=8;for(const q of[-15,-5,6,15]){f.beginPath();f.moveTo(ha[0]+q*.8,ha[1]-8);f.lineTo(ha[0]+q*1.25,ha[1]-24);f.stroke()}}};
+  HR.on=out>.06?1:0;HR.x=ha[0];HR.y=ha[1]-62;
+  const holdHeart=()=>{if(!HR.on)return;const a=ss(.06,.4,out);f.globalAlpha=a;heartShape(HR.x,HR.y,1.22,beat);f.globalAlpha=1};
+  if(ges>.02){holdHeart();rightArm()}
+  // left arm
+  const hL=[X-84+s*5,384+yb-co*11];f.fillStyle=skin;f.beginPath();f.ellipse(hL[0],hL[1]+13,12,16,0,0,7);f.fill();limb(shL,[X-88,296+yb],hL,56,56,36,cloth);
+  if(ges<=.02)rightArm();
+  // baggy sweatshirt
+  const body=()=>{f.beginPath();f.moveTo(X-26,174+yb);f.quadraticCurveTo(X-66,180+yb-co*3,X-84,212+yb-co*3);f.bezierCurveTo(X-76,270+yb,X-90,330+yb,X-78,384+bob);f.quadraticCurveTo(X,402+bob,X+78,384+bob);f.bezierCurveTo(X+90,330+yb,X+76,270+yb,X+84-recoil,212+yb+co*3);f.quadraticCurveTo(X+66,180+yb+co*3,X+26,174+yb);f.closePath()};
+  const g=f.createLinearGradient(X-90,0,X+90,0);g.addColorStop(0,'#d8ccb4');g.addColorStop(.35,'#faf3e2');g.addColorStop(.7,'#ece1cb');g.addColorStop(1,'#b5a78f');
+  f.fillStyle=g;body();f.fill();f.save();body();f.clip();
+  for(const[a,b,l,q]of creases){f.strokeStyle=q<.6?'rgba(120,104,84,.20)':'rgba(255,255,250,.35)';f.lineWidth=3+q*6;const y=235+b*120+yb,x=X+(a<0?-1:1)*(34+Math.abs(a)*44)+s*4*b;f.beginPath();f.moveTo(x,y);f.quadraticCurveTo(x+a*10,y+l*.5,x-a*l*.7,y+l);f.stroke()}
+  f.fillStyle='rgba(120,104,84,.38)';f.fillRect(X-100,370+bob,200,40);f.strokeStyle='rgba(90,78,62,.5)';f.lineWidth=3;f.beginPath();f.moveTo(X-84,369+bob);f.quadraticCurveTo(X,384+bob,X+84,369+bob);f.stroke();
+  // the hood, lying on the back
+  f.fillStyle='#cfc2a9';f.beginPath();f.ellipse(X,202+yb,49,36,0,0,7);f.fill();f.fillStyle='#e6dac3';f.beginPath();f.ellipse(X-3,195+yb,40,25,0,0,7);f.fill();
+  // what glows, or is missing, behind the cloth
+  const hx=X-20,hy=270+yb,pulse=walker.glow*(1-ss(.0,.3,out));
+  if(pulse>.01){const r=f.createRadialGradient(hx,hy,2,hx,hy,58);const a=pulse*(.35+.65*beat);r.addColorStop(0,`rgba(255,40,40,${.95*a})`);r.addColorStop(.35,`rgba(230,20,30,${.55*a})`);r.addColorStop(1,'rgba(200,0,20,0)');f.fillStyle=r;f.fillRect(X-100,170,200,230)}
+  if(out>.05){ // the space it left, in the heart's own outline
+    f.save();f.globalAlpha=out;f.translate(hx,hy);f.rotate(.18);f.scale(.82,.82);f.shadowColor='rgba(214,30,40,.9)';f.shadowBlur=16;f.fillStyle=f.strokeStyle='#101c2e';
+    f.beginPath();f.moveTo(-2,-24);f.bezierCurveTo(26,-32,37,-8,28,10);f.bezierCurveTo(20,28,2,40,-13,43);f.bezierCurveTo(-32,30,-40,4,-32,-12);f.bezierCurveTo(-26,-26,-12,-27,-2,-24);f.fill();
+    f.lineWidth=11;f.beginPath();f.moveTo(-4,-20);f.bezierCurveTo(-4,-50,-30,-48,-28,-28);f.moveTo(10,-22);f.lineTo(12,-42);f.stroke();f.restore()}
+  f.restore();
+  // head: hair and headphones only, never a face
+  const hx2=X+s*2,hy2=126+yb+tired*3;f.save();f.translate(hx2,hy2);f.rotate(s*.03+tired*.02);
+  f.fillStyle='#17100f';f.beginPath();f.ellipse(0,0,38,45,0,0,7);f.fill();f.beginPath();f.moveTo(-38,2);f.quadraticCurveTo(-47,48,-32,66);f.lineTo(32,66);f.quadraticCurveTo(47,48,38,2);f.fill();
+  for(const[a,b,c,w,p,q]of locks){const x=a*36,y=-34+b*52,wv=Math.sin(ph*.5+p)*3*(amp+.2);f.strokeStyle=q<.55?'#120c0b':q<.85?'#3a2520':'#5e3d2e';f.lineWidth=w;f.beginPath();f.moveTo(x*.55,y-8);f.quadraticCurveTo(x*1.15,y+16,x*1.02+c+wv,Math.min(y+46+q*14,78));f.stroke()}
+  f.strokeStyle='#0c0f14';f.lineWidth=11;f.beginPath();f.arc(0,-2,45,Math.PI*1.02,Math.PI*1.98);f.stroke();f.strokeStyle='#5a6672';f.lineWidth=3;f.beginPath();f.arc(-1,-4,46,Math.PI*1.12,Math.PI*1.6);f.stroke();
+  for(const k of[-1,1]){f.fillStyle='#0c0f14';f.beginPath();f.ellipse(k*44,8,12,22,0,0,7);f.fill();f.fillStyle='#48535f';f.beginPath();f.ellipse(k*47,4,4,12,0,0,7);f.fill()}
+  f.restore();
+}
+walker.glow=0;
+
+/* ───────── State ───────── */
+let mode='fork',t=0,T=0,walkZ=6.6,dir=0,phase=0,amp=0,beatT=0,lastStep=0,asp=1,W=0,H=0,resH=960,fbo,ftx,line='',walkersZ=0,cam={x:0,yaw:0},pend=null;
+const gesture=t=>t<WALK.pull?ss(WALK.reach,WALK.reach+2.4,t):t<WALK.hold?1+ss(WALK.pull,WALK.hold,t):t<WALK.putback?2:t<WALK.chest?2-ss(WALK.putback,WALK.chest,t):1-ss(WALK.chest+1,WALK.rest,t);
+function size(){const w=innerWidth,h=innerHeight;if(!w||!h)return;asp=w/h;H=Math.round(Math.min(resH,h*(devicePixelRatio||1),1500/asp));W=Math.round(H*asp);cv.width=W;cv.height=H;
+  if(!fbo){fbo=gl.createFramebuffer();ftx=tex(null)}gl.bindTexture(gl.TEXTURE_2D,ftx);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,W,H,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,ftx,0)}
+size();addEventListener('resize',size);
+function say(s){if(s===line)return;line=s;const e=$('line');e.classList.remove('on');clearTimeout(say.k);if(s)say.k=setTimeout(()=>{e.textContent=s;e.classList.add('on')},e.textContent?700:60)}
+function go(m){ // change scene
+  mode=m;t=0;dir=m==='lonely'?1:-1;$('fork').classList.add('gone');$('mute').hidden=false;say('');sound.begin(m)}
+function reset(){$('veil').className='';$('back').hidden=true;say('');sound.end();$('ode').classList.remove('on');
+  setTimeout(()=>{mode='fork';t=0;walkZ=6.6;dir=0;amp=0;phase=0;cam={x:0,yaw:0};walkersZ=0;$('mute').hidden=true;$('fork').classList.remove('gone');$('veil').className='off'},1500)}
+
+function step(dt){
+  T+=dt;t+=dt;const moving=mode!=='fork'&&t>.6;amp+=((moving?1:0)-amp)*Math.min(1,dt*2);
+  let v=1.15;if(mode==='lonely'){const g=gesture(t);v=mix(1.15,.62,cl(g))}
+  walkZ+=v*amp*dt;phase+=dt*amp*5.1*(v/1.15*.7+.3);walkersZ+=dt*(mode==='common'?1.02:.55);
+  const n=Math.floor(phase/Math.PI);if(n!==lastStep){lastStep=n;if(amp>.4)sound.step(mode==='lonely'?ss(48,72,walkZ):0)}
+  const L=mode==='lonely';
+  if(L&&t>WALK.beat){const was=beatT;beatT+=dt*(1.02);if(Math.floor(was)!==Math.floor(beatT))sound.beat(ss(WALK.beat,WALK.reach,t)*(1-.75*ss(WALK.chest,WALK.rest+6,t)))}else beatT=0;
+  const S=L?WALK:mode==='common'?PARK:null;
+  if(S){const l=S.lines.find(l=>t>=l[0]&&t<l[1]);say(l?l[2]:'')}else say(t>1.2||line?"Two roads diverged\nin a yellow wood":'');
+  if(mode==='common'&&t>PARK.back)$('back').hidden=false;
+  if(L&&t>WALK.ode)$('ode').classList.add('on');
+  sound.scene(L?at(WALK.tod,t):.05,L?t:0)
+}
+
+/* ───────── Drawing a frame ───────── */
+const FL=1.1;let camH=1.55,hy=.47;
+function push(x0,y0,x1,y1,u0,v0,u1,v1,fog,al){if(vn>=890)return;const q=[[x0,y0,u0,v0],[x1,y0,u1,v0],[x0,y1,u0,v1],[x1,y0,u1,v0],[x1,y1,u1,v1],[x0,y1,u0,v1]];let i=vn*36;for(const p of q){V[i++]=p[0];V[i++]=p[1];V[i++]=p[2];V[i++]=p[3];V[i++]=fog;V[i++]=al}vn++}
+function flush(texture,u){if(!vn)return;gl.bindTexture(gl.TEXTURE_2D,texture);pS.use({asp,...u});gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,V.subarray(0,vn*36),gl.DYNAMIC_DRAW);
+  gl.enableVertexAttribArray(0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(0,4,gl.FLOAT,false,24,0);gl.vertexAttribPointer(1,2,gl.FLOAT,false,24,16);gl.drawArrays(gl.TRIANGLES,0,vn*6);vn=0}
+function full(){gl.bindBuffer(gl.ARRAY_BUFFER,quad);gl.disableVertexAttribArray(1);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);gl.drawArrays(gl.TRIANGLES,0,3)}
+function draw(){
+  const L=mode==='lonely',tod=L?at(WALK.tod,t):.03,[top,mid,hor,cloud,amb,haze]=light(tod);
+  const night=ss(.68,.95,tod),dusk=ss(.52,.67,tod)*(1-ss(.74,.92,tod)),ges=L?gesture(t):0,tall=asp<.85;
+  const base=tall?6.6:5.6,leave=L?ss(WALK.leave,WALK.leave+22,t):0;
+  const fd=mix(mix(base,base*.72,ss(WALK.reach-3,WALK.pull,L?t:0)*(1-ss(WALK.putback,WALK.rest+3,L?t:0))),26,leave*leave)+(tall?4.2:3.6)*(mode==='fork'?1:1-ss(.6,7,t));
+  const hi=mode==='fork'?1:1-ss(.6,7,t);camH=mix(1.55,2.9,hi);hy=mix(.47,.43,hi);
+  const camZ=walkZ-fd,wx=dir*road(walkZ),wyaw=dir*(road(walkZ+9)-road(walkZ))/9;
+  cam.x=wx;cam.yaw+=(wyaw-cam.yaw)*.05;const yaw=cam.yaw;
+  const sway=calm?0:Math.sin(phase*.5)*.02;
+  const pj=(x,z)=>{const dz=z-camZ;return[(x-wx-sway-yaw*(dz-fd))/dz*FL+asp/2,hy+camH*FL/dz,dz]};
+  const alt=L?1-Math.pow(cl(t/WALK.sunset),.85)*1.12:.93,sun=[asp*.5+asp*.24*cl(alt),hy-alt*.40-.005,L?ss(-.14,-.02,alt):1];
+  const mr=L?ss(WALK.moon[0],WALK.moon[1],t):0,up=L?ss(70,80,t):0,moon=[asp*.5+asp*.30,hy+.06-mr*.26-up*.19,mr>0?1:0];
+  // 1. the scene, plain
+  gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.viewport(0,0,W,H);gl.disable(gl.BLEND);
+  pW.use({asp,hy,F:FL,camH,camX:wx+sway,camZ,yaw,fd,tod,T,right:dir<0?0:1,dusk,night,flash:ss(.6,.85,tod),top,mid,hor,cloud,amb,haze,sun,moon});full();
+  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+  const U={amb,haze,mode:0};
+  const things=(lo,hi)=>{for(const p of plants){const dz=p.z-camZ;if(dz>hi||dz<=lo||dz>62)continue;const q=pj(p.x,p.z),h=p.h/dz*FL;if(q[0]<-h||q[0]>asp+h)continue;
+      let c=p.cell;if(c!=null){if(dir>0&&p.z>30)continue}
+      else if(p.tree){const b=dir>=0?ss(16,95,p.z):0;c=p.r<b*1.08?(p.r<b*.72?6+(p.k*4|0):4+(p.k*2|0)):dir<0&&p.z>24&&p.r>.5?3:(p.k*3|0)}
+      else{if(p.z>45&&p.k<.4)continue;c=p.z<44&&p.k>.45?10:11}
+      const e=.004,u0=(c%4)/4+e,v0=(c>>2)/4+e,u1=u0+.25-2*e,v1=v0+.25-2*e,fog=1-Math.exp(-Math.max(dz-7,0)*.024),al=ss(1.4,2.6,dz)*(1-ss(54,62,dz));
+      const w=h*.5*(p.tree?.86:p.cell==null?.8:1),bend=p.f;push(q[0]-w,q[1]-h,q[0]+w,q[1]+h*.012,bend?u1:u0,v0,bend?u0:u1,v1,fog,al)}
+    if(mode!=='lonely'||t<25)for(let i=0;i<4;i++){const z=mode==='common'?16+i*6.3+(go.w0+walkersZ):16+((i*6.3+walkersZ)%25.2),dz=z-camZ;if(dz>hi||dz<=lo||dz<2)continue;
+      const q=pj(-road(z)+(i%2?.42:-.4),z),h=1.78/dz*FL,c=14+i%2,b=Math.abs(Math.sin(T*4.6+i))*h*.014,u0=(c%4)/4,v0=(c>>2)/4,al=mode==='common'?1:ss(16,18,z)*(1-ss(38,41,z));
+      push(q[0]-h/2,q[1]-h-b,q[0]+h/2,q[1]-b,(i>1)?u0+.25:u0,v0,(i>1)?u0:u0+.25,v0+.25,1-Math.exp(-Math.max(dz-7,0)*.02),al)}};
+  things(fd,99);flush(atlas,U);
+  // 2. the shadow
+  const b0=beatT%1,beat=L&&t>WALK.beat?Math.exp(-Math.pow((b0-.06)/.06,2))+.65*Math.exp(-Math.pow((b0-.32)/.07,2)):0;
+  walker.glow=L?ss(WALK.beat,WALK.reach,t)*(1-.8*ss(WALK.chest+2,WALK.rest+8,t)):0;
+  walker(phase,calm?amp*.6:amp,ges,beat,L?ss(34,50,t)*(1-ss(60,68,t)*.6):0);
+  gl.bindTexture(gl.TEXTURE_2D,ftex);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,fc);
+  const dayS=L?1-ss(WALK.shadowGone-3,WALK.shadowGone,t):1,moonS=ss(.35,1,mr),sk=dayS*.62+moonS*.72;
+  if(sk>.01){const low=1-cl(alt),len=dayS>0?mix(.75,fd*.52,Math.pow(low,1.3)):2.3-.4*mr,a=dayS>0?mix(-.95,-.5,low):-.72;
+    const dx=Math.sin(a)*len,dz=-Math.cos(a)*len,ln=Math.hypot(dx,dz),nx=-dz/ln*SIZE*.5,nz=dx/ln*SIZE*.5,N=14;let i=0;
+    const foot=.94,P=(k,s)=>pj(wx+dx*k+nx*s,walkZ+dz*k+nz*s);
+    for(let k=0;k<N;k++){const a0=P(k/N,-1),a1=P(k/N,1),b0=P((k+1)/N,-1),b1=P((k+1)/N,1),va=foot-k/N*(foot-.13),vb2=foot-(k+1)/N*(foot-.13),s0=sk*(1-k/N*.45),s1=sk*(1-(k+1)/N*.45);
+      for(const[p,u,v,s]of[[a0,0,va,s0],[a1,1,va,s0],[b0,0,vb2,s1],[a1,1,va,s0],[b1,1,vb2,s1],[b0,0,vb2,s1]]){V[i++]=p[0];V[i++]=p[1];V[i++]=u;V[i++]=v;V[i++]=0;V[i++]=s}vn++}
+    flush(ftex,{mode:2})}
+  // 3. the walker
+  const fp=pj(wx,walkZ),fh=SIZE/fd*FL,fy=fp[1]+fh*.054,fx=fp[0],lit=ss(.55,.85,tod),fl=amb.map((v,i)=>mix(Math.min(1,v*1.02),[.80,.97,.98][i],lit*(1-leave*.55)));
+  push(fx-fh/2,fy-fh,fx+fh/2,fy,0,0,1,1,leave*.35,1);
+  flush(ftex,{mode:1,amb:fl,haze,rim:L&&night>.5?[.3*mr,.45*mr,.5*mr]:[.5,.38,.18].map(v=>v*sun[2]*(.4+tod*1.5)),ro:[.011*(sun[2]>0?cl(alt)+.2:1),-.012]});
+  things(-9,fd);flush(atlas,U);
+  // 4. turned into paint, then into film
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);gl.disable(gl.BLEND);gl.bindTexture(gl.TEXTURE_2D,ftx);
+  const out=cl(ges-1),hxs=fx-fh/2+(HR.on?HR.x:300)/640*fh,hys=fy-fh+(HR.on?HR.y:270)/640*fh;
+  pP.use({px:[1/W,1/H],paint:mix(1,.3,ss(.55,.9,tod)),film:ss(.5,.85,tod),T:calm?1:T,asp,fade:1,heart:[hxs,hys,walker.glow*(.25+.75*beat)*mix(.45,1,out),0],keep:[mix(fx,hxs,out*.6),mix(fy-fh*.6,hys,out*.6),fh*.5,mix(.62,1,out)]});full()
+}
+
+/* ───────── Sound: everything here is made in the browser, plus your song ───────── */
+const sound=(()=>{let ac,out,amb,wind,wf,pad,padG,crick,noise,song,src,sg,on=false,who='',next=0,nextN=0,muted=false,raw=null;
+  const env=(g,a,peak,d,t0)=>{g.gain.setValueAtTime(.0001,t0);g.gain.linearRampToValueAtTime(peak,t0+a);g.gain.exponentialRampToValueAtTime(.0001,t0+a+d)};
+  function boot(){if(ac)return;ac=new(window.AudioContext||webkitAudioContext)();out=ac.createGain();out.gain.value=muted?0:.9;out.connect(ac.destination);amb=ac.createGain();amb.connect(out);
+    noise=ac.createBuffer(1,ac.sampleRate*3,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+    const n=ac.createBufferSource();n.buffer=noise;n.loop=true;wf=ac.createBiquadFilter();wf.type='lowpass';wf.frequency.value=420;wind=ac.createGain();wind.gain.value=0;n.connect(wf).connect(wind).connect(amb);n.start();
+    padG=ac.createGain();padG.gain.value=0;const lp=ac.createBiquadFilter();lp.frequency.value=520;padG.connect(lp).connect(amb);for(const[h,v]of[[73.4,.5],[110,.35],[146.9,.2],[147.6,.16]]){const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=h;g.gain.value=v;o.connect(g).connect(padG);o.start()}pad=lp}
+  function chirp(){const t0=ac.currentTime+.05,b=1900+Math.random()*2300,n=2+(Math.random()*5|0),p=ac.createStereoPanner?ac.createStereoPanner():ac.createGain();if(p.pan)p.pan.value=Math.random()*1.6-.8;p.connect(amb);const kind=Math.random(),lv=.02+Math.random()*.045;
+    for(let i=0;i<n;i++){const o=ac.createOscillator(),g=ac.createGain(),s=t0+i*(kind<.5?.13:.22);o.frequency.setValueAtTime(b*(1+.1*Math.random()),s);o.frequency.exponentialRampToValueAtTime(b*(kind<.5?1.35:.72),s+.07);env(g,.012,lv,.1,s);o.connect(g).connect(p);o.start(s);o.stop(s+.2)}}
+  function cricket(l){const t0=ac.currentTime+.05;for(let i=0;i<4;i++){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=4350;env(g,.008,.010*l,.035,t0+i*.055);o.connect(g).connect(amb);o.start(t0+i*.055);o.stop(t0+i*.055+.08)}}
+  function note(l){const o=ac.createOscillator(),g=ac.createGain(),h=[293.7,349.2,440,392,523.3,220][Math.random()*6|0];o.type='triangle';o.frequency.value=h;env(g,.02,.05*l,3.2,ac.currentTime);o.connect(g).connect(pad);o.start();o.stop(ac.currentTime+3.6)}
+  function thud(s,h,l){const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(h,s);o.frequency.exponentialRampToValueAtTime(h*.55,s+.13);env(g,.008,l,.2,s);o.connect(g).connect(out);o.start(s);o.stop(s+.3);
+    const o2=ac.createOscillator(),g2=ac.createGain();o2.frequency.setValueAtTime(h*2.4,s);o2.frequency.exponentialRampToValueAtTime(h,s+.06);env(g2,.004,l*.4,.07,s);o2.connect(g2).connect(out);o2.start(s);o2.stop(s+.12)} // second voice so phone speakers carry it
+  const secs=()=>{const m=$('start').value.trim().match(/^(?:(\d+):)?(\d+(?:\.\d+)?)$/);return m?(+m[1]||0)*60+ +m[2]:0};
+  async function decode(){if(raw&&!song&&ac)try{song=await ac.decodeAudioData(raw.slice(0))}catch{song=null;raw=null;$('song').textContent='That file would not play'}}
+  return{
+    set(buf){raw=buf;song=null},
+    async begin(m){boot();ac.resume();who=m;on=true;amb.gain.cancelScheduledValues(0);amb.gain.setValueAtTime(1,ac.currentTime);
+      if(m==='lonely'){await decode();if(song&&who==='lonely'&&on){src=ac.createBufferSource();src.buffer=song;sg=ac.createGain();sg.gain.setValueAtTime(.0001,ac.currentTime);sg.gain.linearRampToValueAtTime(.85,ac.currentTime+2.5);src.connect(sg).connect(out);src.start(0,Math.min(secs(),song.duration-1));amb.gain.linearRampToValueAtTime(.45,ac.currentTime+4)}}},
+    end(){on=false;if(!ac)return;const n=ac.currentTime;amb.gain.setTargetAtTime(0,n,.5);if(src){sg.gain.cancelScheduledValues(n);sg.gain.setTargetAtTime(0,n,.5);src.stop(n+3);src=null}},
+    scene(tod,t){if(!ac||!on)return;const n=ac.currentTime,day=1-ss(.3,.55,tod),nt=ss(.6,.85,tod);wind.gain.setTargetAtTime(.05+.07*ss(.4,.8,tod),n,1);wf.frequency.setTargetAtTime(380+160*Math.sin(n*.4)+90*Math.sin(n*1.1),n,.4);
+      padG.gain.setTargetAtTime(who==='lonely'&&!src?.11*ss(.2,.6,tod):0,n,1.5);
+      if(n>next){next=n+(day>.05?.35+Math.random()*1.7/(day+.1):1.1+Math.random()*.7);if(Math.random()<day)chirp();else if(nt>.1)cricket(nt)}
+      if(who==='lonely'&&!src&&tod>.3&&n>nextN){nextN=n+2.2+Math.random()*2.6;note(ss(.3,.6,tod))}},
+    step(tar){if(!ac||!on)return;const n=ac.currentTime,s=ac.createBufferSource(),b=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noise;b.type='bandpass';b.Q.value=.8;b.frequency.value=mix(2400,520,tar)*(.85+Math.random()*.3);env(g,.02,mix(.075,.10,tar),mix(.17,.09,tar),n);s.connect(b).connect(g).connect(amb);s.start(n,Math.random()*2,.35)},
+    beat(l){if(!ac||!on||l<.02)return;const n=ac.currentTime;thud(n+.02,72,.75*l);thud(n+.30,58,.5*l)},
+    mute(v){muted=v;if(ac)out.gain.setTargetAtTime(v?0:.9,ac.currentTime,.1)},
+    hold(v){if(ac&&on)v?ac.suspend():ac.resume()}}
+})();
+
+/* ───────── Remembering the song on this device ───────── */
+const store=(m,fn)=>new Promise(r=>{try{const q=indexedDB.open('two-roads',1);q.onupgradeneeded=()=>q.result.createObjectStore('s');q.onerror=()=>r();q.onsuccess=()=>{try{const x=q.result.transaction('s',m),v=fn(x.objectStore('s'));x.oncomplete=()=>r(v.result);x.onerror=()=>r()}catch{r()}}}catch{r()}});
+const named=n=>{$('song').textContent=n?'Song: '+(n.length>22?n.slice(0,21)+'…':n):'Add your song';$('drop').hidden=!n};
+store('readonly',s=>s.get('song')).then(async v=>{if(v){sound.set(v.buf);named(v.name);$('start').value=v.start||'0:00';return}
+  try{const r=await fetch('song.mp3');if(r.ok&&/audio|octet/.test(r.headers.get('content-type')||'')){sound.set(await r.arrayBuffer());named('song.mp3')}}catch{}}); // in your own copy: put song.mp3 beside this file
+let picked=null;
+$('file').onchange=async e=>{const x=e.target.files[0];if(!x)return;const buf=await x.arrayBuffer();picked={name:x.name,buf};sound.set(buf);named(x.name);$('songmsg').textContent='Ready. It begins when you take the road less traveled. The walk is timed to the song from its first second.'};
+$('song').onclick=()=>{$('panel').hidden=false;$('file').focus()};
+$('ok').onclick=async()=>{$('panel').hidden=true;$('song').focus();const v=picked||await store('readonly',s=>s.get('song'));if(v){v.start=$('start').value;store('readwrite',s=>s.put(v,'song'))}};
+$('drop').onclick=()=>{picked=null;sound.set(null);named('');$('file').value='';store('readwrite',s=>s.delete('song'))};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('panel').hidden)$('ok').click()});
+$('common').onclick=()=>{if(mode==='fork'){go.w0=walkersZ%25.2;walkersZ=0;go('common')}};
+$('lonely').onclick=()=>{if(mode==='fork')go('lonely')};
+$('back').onclick=$('again').onclick=reset;
+$('mute').onclick=()=>{const v=$('mute').getAttribute('aria-pressed')!=='true';$('mute').setAttribute('aria-pressed',v);sound.mute(v)};
+document.addEventListener('visibilitychange',()=>sound.hold(document.hidden));
+go.w0=0;
+
+/* ───────── Run ───────── */
+let last=0,slow=0,frames=0;
+function loop(now){if(window.__still)return;const dt=Math.min(.05,(now-last)/1000||0);const real=now-last;last=now;
+  if(!document.hidden){step(dt);draw();if(++frames>40&&real<400){slow=slow*.95+real*.05;if(slow>36&&resH>520){resH-=110;size();frames=0;slow=20}}}
+  requestAnimationFrame(loop)}
+window.__seek=(m,s)=>{ // for checking single frames
+  window.__still=true;mode='fork';t=0;walkZ=6.6;amp=0;if(m!=='fork'){go(m)}for(let i=0;i<s*30;i++){step(1/30);const L=(road(walkZ+9)-road(walkZ))/9*dir;cam.yaw+=(L-cam.yaw)*.05}draw();gl.finish()};
+if(gl){requestAnimationFrame(n=>{last=n;loop(n);$('veil').className='off'})}
+}
+</script>
+</body>
+</html>
