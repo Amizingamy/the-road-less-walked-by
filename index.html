@@ -101,8 +101,11 @@ const WALK={ // seconds into your song file, which starts at 0:00 when you take 
   beat:59, reach:61, pull:63, hold:65, putback:74, chest:76, rest:78, // 0:59 the heart
   sil:64.5, smoke:70,                 // 1:05 someone on the road ahead, who is only smoke
   moon:[70,83], leave:75, ode:74, end:85.5,
-  subs:[ // [from, to, text]: shown under Frost's line, or in its place. Wrap words in <em> to make them big.
-    [33,40,"the boulevard of <em>broken dreams</em>"]]}; // 1:27 fade, back to the fork
+   subs:[ // [from, to, text]: shown under Frost's line, or in its place. Wrap words in <em> to make them big.
+    [33,40,"the boulevard of <em>broken dreams</em><br>"],
+    [54,58.5,"my shadow is the only one that.... walks beside me"],
+    [59,64.5,"my shallow heart... is the only thing thats beating."],
+    [65,71,"Sometimes, I wish..... someone out there will find me"]]}; // 1:27 fade, back to the fork
 const SH={z:0,list:[]},SIL={z:0},SEQ=[5,8,6,7,2,3,4,1,0]; // order the shards are passed in
 const PARK={lines:[[3,11,"And looked down one\nas far as I could"],[14,22,"To where it bent\nin the undergrowth"],[33,60,"Oh, I kept the first\nfor another day!"]],back:36};
 const at=(keys,t)=>{for(let i=1;i<keys.length;i++)if(t<keys[i][0]){const a=keys[i-1],b=keys[i];return mix(a[1],b[1],ss(a[0],b[0],t))}return keys.at(-1)[1]};
